@@ -4,4 +4,4 @@ A personal XMLTV guide for US English channels, rebuilt every 6 hours by GitHub 
 
 - Guide: https://jmattwhitt.github.io/home-tv-guide/guide.xml.gz
 - `channels.txt`: the channel names to cover. `build_guide.py`: matches them to public listings.
-- Listings come from ferteque/Curated-M3U-Repository, i.mjh.nz and EPGTalk.
+- Listings come from ferteque/Curated-M3U-Repository, i.mjh.nz, EPGTalk, epgshare01 and BuddyChewChew.

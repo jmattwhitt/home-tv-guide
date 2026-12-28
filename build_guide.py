@@ -18,7 +18,11 @@ LIST = H/"channels.txt"     # "group | exact channel name"
 EXTRA = {"roku": "https://i.mjh.nz/Roku/all.xml.gz",
          "free": "https://raw.githubusercontent.com/acidjesuz/EPGTalk/master/FreeTV_guide.xml.gz",
          "pluto": "https://i.mjh.nz/PlutoTV/us.xml.gz", "samsung": "https://i.mjh.nz/SamsungTVPlus/us.xml.gz",
-         "plex": "https://i.mjh.nz/Plex/us.xml.gz"}
+         "plex": "https://i.mjh.nz/Plex/us.xml.gz",
+         "us2": "https://epgshare01.online/epgshare01/epg_ripper_US2.xml.gz",
+         "xumo": "https://raw.githubusercontent.com/BuddyChewChew/xumo-playlist-generator/main/playlists/xumo_epg.xml.gz",
+         "whale": "https://epgshare01.online/epgshare01/epg_ripper_WHALETVPLUS1.xml.gz",
+         "fanduel": "https://epgshare01.online/epgshare01/epg_ripper_FANDUEL1.xml.gz"}
 MIN_REAL = 300            # fewer matches than this means the source broke: keep the old guide
 SHOW_GROUPS = {"24/7 CLASSIC", "24/7 REALITY", "24/7 ONEPLAY", "24/7 PRIME VIDEO", "24/7 CRIME",
                "24/7 COMEDY", "24/7 ACTION", "24/7 MOVIES/ACTORS"}
@@ -39,7 +43,7 @@ ALIAS |= {"KABC ABC7 LOS ANGELES": "ABC7 LOS ANGELES", "KGO ABC7 BAY AREA": "ABC
     "FILMRISE WESTERNS": "FILMRISE WESTERN", "GARDENING WITH MONTY DON": "GARDEN WITH MONTY DON",
     "GROWING UP HIP HOP WE TV": "GROWING UP HIP HOP WETV", "HOLIDAYSCAPES": "STINGRAY HOLIDAYSCAPES",
     "KIRO SEATTLE CBS": "KIRO 7 SEATTLE", "LIVE NOW BY FOX": "LIVENOW FROM FOX", "NBA FAST CHANNEL": "NBA FAST",
-    "FILMRISE FORENSIC FILES": "FORENSIC FILES"}
+    "FILMRISE FORENSIC FILES": "FORENSIC FILES", "DR PHILS MERIT TV": "MERIT TV"}
 FOX = {"2 DETROIT": "DETROIT", "2 SAN FRANCISCO": "SAN FRANCISCO", "2 KTVU": "SAN FRANCISCO", "4 DALLAS": "DALLAS FORT WORTH", "5 ATLANTA": "ATLANTA",
     "5 NEW YORK": "NEW YORK", "5 WASHINGTON": "WASHINGTON DC", "6 MILWAUKEE": "MILWAUKEE", "7 AUSTIN": "AUSTIN",
     "9 MINNEAPOLIS": "MINNESOTA", "10 PHOENIX": "PHOENIX", "11 LOS ANGELES": "LOS ANGELES", "13 SEATTLE": "SEATTLE",
@@ -71,6 +75,14 @@ def core(s):
     s = re.sub(r" BY [A-Z0-9 +]+$", "", s)
     s = re.sub(r"\b(TV|CHANNEL|NETWORK|EAST|THE)\b", " ", s)
     return re.sub(r"[^A-Z0-9+]", "", s)
+
+def spectrum(s):
+    """'SPECTRUM NEWS <region>' when s is a regional Spectrum News channel, else None."""
+    k = norm(s)
+    if not k.startswith("SPECTRUM NEWS"): return None
+    k = re.sub(r"\b(SPECTRUM|NEWS|1|STVA|NEW YORK|CAROLINAS|MA|FT WORTH|TEXAS|CAPITAL REGION)\b", " ", k)
+    k = re.sub(r"KENTUCKY(?= +[A-Z])", " ", k)
+    return "SPECTRUM NEWS " + " ".join(k.split()) if k.strip() else None
 
 def foreign(k): return bool(FOREIGN.search(FOREIGN_OK.sub(" ", k)))
 
@@ -116,7 +128,7 @@ def load_extra(path, t0):
                 e.clear()
     for i, ns in sorted(names.items(), key=lambda x: str(x[0])):
         if len(prog[i]) > 3 and not all(re.search(r"programming|to be announced|sign off", p[2], re.I) for p in prog[i]):
-            for n in ns[:1]: found.setdefault(core(re.sub(r" \((Tubi|Plex|Pluto TV|Samsung TV Plus)\)$", "", n)), (n, prog[i]))
+            for n in ns[:1]: found.setdefault(spectrum(n) or core(re.sub(r" \((Tubi|Plex|Pluto TV|Samsung TV Plus)\)$", "", n)), (n, prog[i]))
     return found
 
 def main():
@@ -165,9 +177,9 @@ def main():
         try: extra[x] = load_extra(H/"src"/f"{x}.xml.gz", t0)
         except Exception as err: print(f"WARNING: {x} not used: {err!r}")
     def pick_extra(k):
-        if k in NO_MATCH: return None
+        if k == "COSMOS": return None      # the listing is space scenery, not clearly this channel
         for x, found in extra.items():
-            hit = found.get(core(alias(k)))
+            hit = found.get(spectrum(k) or core(alias(k)))
             if hit and west(hit[0]) == west(k): return x, *hit
     out, rep, n = [], collections.defaultdict(list), collections.Counter()
     head = ['<?xml version="1.0" encoding="UTF-8"?>', '<tv generator-info-name="home-guide">']
