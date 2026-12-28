@@ -48,7 +48,13 @@ FOX = {"2 DETROIT": "DETROIT", "2 SAN FRANCISCO": "SAN FRANCISCO", "2 KTVU": "SA
     "5 NEW YORK": "NEW YORK", "5 WASHINGTON": "WASHINGTON DC", "6 MILWAUKEE": "MILWAUKEE", "7 AUSTIN": "AUSTIN",
     "9 MINNEAPOLIS": "MINNESOTA", "10 PHOENIX": "PHOENIX", "11 LOS ANGELES": "LOS ANGELES", "13 SEATTLE": "SEATTLE",
     "13 TAMPA": "TAMPA BAY", "26 HOUSTON": "HOUSTON", "29 PHILADELPHIA": "PHILADELPHIA", "32 CHICAGO": "CHICAGO", "35 ORLANDO": "ORLANDO"}
+# Local stations: a word in our name -> the label of that station's own stream (not its broadcast channel).
+STATIONS = {"ABC30 FRESNO": "ABC30 CENTRAL CA", "ABC7 WWSB": "ABC7 SARASOTA", "WUSA 9": "WUSASTR",
+            "ACTION NEWS JAX": "ACTION NEWS JAX", "WKYC CLEVELAND": "WKYCSTR"}
+
 def alias(k):
+    for word, label in STATIONS.items():
+        if word in k: return label
     for a, c in FOX.items():
         if k.startswith("FOX "+a): return "FOX LOCAL "+c
     return ALIAS.get(k, k)
