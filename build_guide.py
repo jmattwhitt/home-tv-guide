@@ -32,6 +32,22 @@ ALIAS = {"HBO 2": "HBO HITS", "HBO EAST 2": "HBO HITS", "HBO SIGNATURE": "HBO DR
          "CINEMAX 5 STARMAX": "CINEMAX CLASSICS", "ACTIONMAX EAST": "CINEMAX ACTION", "CINEMAX ACTION EAST": "CINEMAX ACTION",
          "CINEMAX MOREMAX HDAR": "CINEMAX HITS", "SHOWTIME WEST": "PARAMOUNT+ WITH SHOWTIME WEST",
          "STARZ FAMILY": "STARZ KIDS AND FAMILY", "STARZ BLACK": "STARZ IN BLACK"}
+# Same channel under a longer or shorter name in the extra sources
+ALIAS |= {"KABC ABC7 LOS ANGELES": "ABC7 LOS ANGELES", "KGO ABC7 BAY AREA": "ABC7 BAY AREA",
+    "KTRK ABC13 HOUSTON": "ABC13 HOUSTON", "BOSTON 25 NEWS FOX": "BOSTON 25 NEWS", "ESPN OCHO": "ESPN8 THE OCHO",
+    "CHRIS HANSENS TRUBLU CRIME NETWORK": "TRUBLU CRIME CHANNEL", "DUNGEONS AND DRAGONS": "DUNGEONS AND DRAGONS ADVENTURES",
+    "FILMRISE WESTERNS": "FILMRISE WESTERN", "GARDENING WITH MONTY DON": "GARDEN WITH MONTY DON",
+    "GROWING UP HIP HOP WE TV": "GROWING UP HIP HOP WETV", "HOLIDAYSCAPES": "STINGRAY HOLIDAYSCAPES",
+    "KIRO SEATTLE CBS": "KIRO 7 SEATTLE", "LIVE NOW BY FOX": "LIVENOW FROM FOX", "NBA FAST CHANNEL": "NBA FAST",
+    "FILMRISE FORENSIC FILES": "FORENSIC FILES"}
+FOX = {"2 DETROIT": "DETROIT", "2 SAN FRANCISCO": "SAN FRANCISCO", "2 KTVU": "SAN FRANCISCO", "4 DALLAS": "DALLAS FORT WORTH", "5 ATLANTA": "ATLANTA",
+    "5 NEW YORK": "NEW YORK", "5 WASHINGTON": "WASHINGTON DC", "6 MILWAUKEE": "MILWAUKEE", "7 AUSTIN": "AUSTIN",
+    "9 MINNEAPOLIS": "MINNESOTA", "10 PHOENIX": "PHOENIX", "11 LOS ANGELES": "LOS ANGELES", "13 SEATTLE": "SEATTLE",
+    "13 TAMPA": "TAMPA BAY", "26 HOUSTON": "HOUSTON", "29 PHILADELPHIA": "PHILADELPHIA", "32 CHICAGO": "CHICAGO", "35 ORLANDO": "ORLANDO"}
+def alias(k):
+    for a, c in FOX.items():
+        if k.startswith("FOX "+a): return "FOX LOCAL "+c
+    return ALIAS.get(k, k)
 # Never use this listing for this name (the source file's own labels are wrong)
 BAD_IDS = {"RedbullTV.us", "cine.us", "spectrumnews1.us", "outermax.us"}
 NO_MATCH = {"HEARTLAND", "COSMOS", "BBC COMEDY", "ABC CINCINNATI WCPO"}  # ambiguous name, or mislabelled in the source
@@ -100,7 +116,7 @@ def load_extra(path, t0):
                 e.clear()
     for i, ns in sorted(names.items(), key=lambda x: str(x[0])):
         if len(prog[i]) > 3 and not all(re.search(r"programming|to be announced|sign off", p[2], re.I) for p in prog[i]):
-            for n in ns[:1]: found.setdefault(core(n), (n, prog[i]))
+            for n in ns[:1]: found.setdefault(core(re.sub(r" \((Tubi|Plex|Pluto TV|Samsung TV Plus)\)$", "", n)), (n, prog[i]))
     return found
 
 def main():
@@ -151,7 +167,7 @@ def main():
     def pick_extra(k):
         if k in NO_MATCH: return None
         for x, found in extra.items():
-            hit = found.get(core(ALIAS.get(k, k)))
+            hit = found.get(core(alias(k)))
             if hit and west(hit[0]) == west(k): return x, *hit
     out, rep, n = [], collections.defaultdict(list), collections.Counter()
     head = ['<?xml version="1.0" encoding="UTF-8"?>', '<tv generator-info-name="home-guide">']
