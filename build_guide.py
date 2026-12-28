@@ -14,6 +14,7 @@ H = Path(__file__).resolve().parent
 URL = "https://github.com/ferteque/Curated-M3U-Repository/raw/refs/heads/main/epg6.xml.gz"
 SRC, OUT = H/"src/epg6.xml.gz", H/"www/guide.xml.gz"
 LIST = H/"channels.txt"     # "group | exact channel name"
+UNSCANNED = H/"channels-unscanned.txt"   # same format: likely names not yet seen on the TV, used only when a real schedule matches
 # Used in this order, only for channels epg6 has no sure match for. One being down is not fatal.
 EXTRA = {"roku": "https://i.mjh.nz/Roku/all.xml.gz",
          "free": "https://raw.githubusercontent.com/acidjesuz/EPGTalk/master/FreeTV_guide.xml.gz",
@@ -100,9 +101,9 @@ def pretty(name):
     return " ".join(w if re.search(r"\d", w) or re.fullmatch(r"(US|UK|TV|NCIS|CSI|FBI|ALF|SAS|AU|II|III|IV|[A-Z](\.[A-Z])+\.?)", w)
                     else w[:1] + w[1:].lower() for w in s.split())
 
-def load_list():
+def load_list(path=LIST):
     seen = {}
-    for l in LIST.read_text(encoding="utf-8").splitlines():
+    for l in path.read_text(encoding="utf-8").splitlines():
         if " | " in l:
             g, name = l.split(" | ", 1); seen.setdefault(name, g)
     return seen
@@ -191,7 +192,8 @@ def main():
     head = ['<?xml version="1.0" encoding="UTF-8"?>', '<tv generator-info-name="home-guide">']
     f = lambda t: t.strftime("%Y%m%d%H%M%S +0000")
     base = t0.replace(hour=t0.hour//4*4, minute=0, second=0, microsecond=0)
-    for num, (name, g) in enumerate(load_list().items(), 1):
+    known = load_list(); extra_names = {a: b for a, b in load_list(UNSCANNED).items() if a not in known}
+    for num, (name, g) in enumerate([*known.items(), *extra_names.items()], 1):
         k, cid = norm(name), f"ib.{num}"
         single = g in SHOW_GROUPS or re.search(r"24/7|24H", name)
         if g in SKIP_GROUPS: kind = "blank: event channel"
@@ -200,8 +202,9 @@ def main():
         elif i := pick(k, g): kind, src, label, plist = "real", i, names[i][0], prog[i]
         elif hit := pick_extra(k): kind, (src, label, plist) = "real", hit
         else: kind = "blank: no sure match"
-        n[kind] += 1; rep[kind].append(f"{g} | {name}" + (f" => {src} [{label}]" if kind == "real" else ""))
-        if kind == "real":
+        if name in extra_names: kind = "unscanned, real" if kind == "real" else "unscanned, left out"
+        n[kind] += 1; rep[kind].append(f"{g} | {name}" + (f" => {src} [{label}]" if kind.endswith("real") else ""))
+        if kind.endswith("real"):
             head.append(f'<channel id="{cid}"><display-name>{escape(name)}</display-name></channel>')
             for a, b, t, s, d in sorted(set(plist)):
                 out.append(f'<programme start="{a}" stop="{b}" channel="{cid}"><title>{escape(t)}</title>'
